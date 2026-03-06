@@ -1,0 +1,12 @@
+export { OneNoteLauncher } from './onenote.launcher';
+export { VsCodeLauncher } from './vscode.launcher';
+export { FinderLauncher } from './finder.launcher';
+export { TerminalLauncher } from './terminal.launcher';
+export { ChromeLauncher } from './chrome.launcher';
+export { SafariLauncher } from './safari.launcher';
+export { DataSpellLauncher } from './dataspell.launcher';
+export { PostmanLauncher } from './postman.launcher';
+export { AppleNotesLauncher } from './applenotes.launcher';
+export { SlackLauncher } from './slack.launcher';
+export { AmphetamineLauncher } from './amphetamine.launcher';
+export { VpnLauncher } from './vpn.launcher';

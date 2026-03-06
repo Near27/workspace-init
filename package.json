@@ -1,0 +1,22 @@
+{
+  "name": "workspace-init",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "npm@10.9.4",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo dev",
+    "dev:api": "npm run dev --workspace=api",
+    "dev:web": "npm run dev --workspace=web",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "migrate:old": "node apps/api/dist/scripts/migrate-old-data.js"
+  },
+  "devDependencies": {
+    "turbo": "^2.8.14"
+  }
+}
