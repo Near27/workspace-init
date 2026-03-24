@@ -1,34 +1,30 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { randomUUID } from 'crypto';
+import { JsonStoreService } from '../store/json-store.service';
 
 @Injectable()
 export class NotesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private store: JsonStoreService) {}
 
   async getNote(projectSlug: string) {
-    const project = await this.prisma.project.findUnique({
-      where: { slug: projectSlug },
-      include: { notes: { take: 1 } },
-    });
+    const project = await this.store.readProject(projectSlug);
     if (!project) throw new NotFoundException(`Project "${projectSlug}" not found`);
     return project.notes[0] || { content: '', projectId: project.id };
   }
 
   async upsertNote(projectSlug: string, content: string) {
-    const project = await this.prisma.project.findUnique({
-      where: { slug: projectSlug },
-      include: { notes: { take: 1 } },
-    });
+    const project = await this.store.readProject(projectSlug);
     if (!project) throw new NotFoundException(`Project "${projectSlug}" not found`);
 
+    const now = new Date().toISOString();
     if (project.notes[0]) {
-      return this.prisma.projectNote.update({
-        where: { id: project.notes[0].id },
-        data: { content },
-      });
+      project.notes[0].content = content;
+      project.notes[0].updatedAt = now;
+    } else {
+      project.notes.push({ id: randomUUID(), content, updatedAt: now });
     }
-    return this.prisma.projectNote.create({
-      data: { projectId: project.id, content },
-    });
+    project.updatedAt = now;
+    await this.store.writeProject(project);
+    return project.notes[0];
   }
 }

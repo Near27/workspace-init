@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PrismaModule } from './prisma/prisma.module';
+import { JsonStoreModule } from './store/json-store.module';
 import { ProjectsModule } from './projects/projects.module';
 import { NotesModule } from './notes/notes.module';
 import { FilesModule } from './files/files.module';
@@ -10,7 +10,7 @@ import { AppDefinitionsModule } from './app-definitions/app-definitions.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    PrismaModule,
+    JsonStoreModule,
     ProjectsModule,
     NotesModule,
     FilesModule,

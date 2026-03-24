@@ -1,5 +1,5 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { JsonStoreService } from '../store/json-store.service';
 import { AppLauncher } from './launchers/app-launcher.interface';
 import * as path from 'path';
 import { runScript } from './exec-utils';
@@ -24,7 +24,7 @@ export class LauncherService {
   private readonly launchers: Map<string, AppLauncher>;
 
   constructor(
-    private prisma: PrismaService,
+    private store: JsonStoreService,
     private oneNote: OneNoteLauncher,
     private vsCode: VsCodeLauncher,
     private finder: FinderLauncher,
@@ -56,35 +56,33 @@ export class LauncherService {
 
   async getAvailableApps(): Promise<string[]> {
     const builtIn = Array.from(this.launchers.keys());
-    const custom = await this.prisma.appDefinition.findMany({ select: { name: true } });
-    const customNames = custom.map((a) => a.name).filter((n) => !builtIn.includes(n));
+    const defs = await this.store.readAppDefinitions();
+    const customNames = defs.map((a) => a.name).filter((n) => !builtIn.includes(n));
     return [...builtIn, ...customNames];
   }
 
   async openProject(projectSlug: string, appNames?: string[]) {
-    const project = await this.prisma.project.findUnique({
-      where: { slug: projectSlug },
-      include: { scopes: { orderBy: { order: 'asc' } } },
-    });
+    const project = await this.store.readProject(projectSlug);
     if (!project) throw new BadRequestException(`Project "${projectSlug}" not found`);
 
+    const scopes = [...project.scopes].sort((a, b) => a.order - b.order);
     const results: { app: string; status: string; error?: string }[] = [];
 
-    for (const scope of project.scopes) {
-      // If specific apps requested, filter
+    for (const scope of scopes) {
       if (appNames && appNames.length > 0 && !appNames.includes(scope.appName)) {
         continue;
       }
 
       const launcher = this.launchers.get(scope.appName);
       if (!launcher) {
-        const appDef = await this.prisma.appDefinition.findUnique({ where: { name: scope.appName } });
+        const defs = await this.store.readAppDefinitions();
+        const appDef = defs.find((d) => d.name === scope.appName);
         if (appDef?.openScript) {
           try {
             const scriptPath = path.isAbsolute(appDef.openScript)
               ? appDef.openScript
               : path.resolve(process.cwd(), appDef.openScript);
-            const values = JSON.parse(scope.values) as string[];
+            const values = scope.values;
             this.logger.log(`Opening custom ${scope.appName} with values: ${values.join(', ')}`);
             await runScript(scriptPath, values);
             results.push({ app: scope.appName, status: 'opened' });
@@ -99,7 +97,7 @@ export class LauncherService {
       }
 
       try {
-        const values = JSON.parse(scope.values) as string[];
+        const values = scope.values;
         this.logger.log(`Opening ${scope.appName} with values: ${values.join(', ')}`);
         await launcher.open(values);
         results.push({ app: scope.appName, status: 'opened' });
@@ -118,7 +116,8 @@ export class LauncherService {
     for (const appName of appNames) {
       const launcher = this.launchers.get(appName);
       if (!launcher) {
-        const appDef = await this.prisma.appDefinition.findUnique({ where: { name: appName } });
+        const defs = await this.store.readAppDefinitions();
+        const appDef = defs.find((d) => d.name === appName);
         if (appDef?.killScript) {
           try {
             const scriptPath = path.isAbsolute(appDef.killScript)
@@ -169,7 +168,8 @@ export class LauncherService {
       }
     }
 
-    const appDef = await this.prisma.appDefinition.findUnique({ where: { name: appName } });
+    const defs = await this.store.readAppDefinitions();
+    const appDef = defs.find((d) => d.name === appName);
     if (appDef?.openScript) {
       const scriptPath = path.isAbsolute(appDef.openScript)
         ? appDef.openScript
@@ -186,16 +186,12 @@ export class LauncherService {
   }
 
   async sampleValues(): Promise<Record<string, string[]>> {
-    const scopes = await this.prisma.projectScope.findMany({
-      select: { appName: true, values: true },
-    });
+    const projects = await this.store.listProjects();
     const map: Record<string, string[]> = {};
-    for (const s of scopes) {
-      if (map[s.appName]) continue;
-      try {
-        map[s.appName] = JSON.parse(s.values);
-      } catch {
-        map[s.appName] = [s.values];
+    for (const project of projects) {
+      for (const scope of project.scopes) {
+        if (map[scope.appName]) continue;
+        map[scope.appName] = scope.values;
       }
     }
     return map;
