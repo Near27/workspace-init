@@ -15,7 +15,7 @@ export class LauncherController {
 
   @Post('open')
   openProject(@Body() dto: OpenProjectDto) {
-    return this.launcherService.openProject(dto.projectSlug, dto.apps);
+    return this.launcherService.openProject(dto.projectSlug, dto.apps, dto.scopeIds);
   }
 
   @Post('kill')

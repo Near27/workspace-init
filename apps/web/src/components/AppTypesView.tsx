@@ -118,7 +118,7 @@ function AppDefinitionForm({
         <p className="text-xs text-slate-500 mt-1">
           {isBuiltIn
             ? 'Optional — leave empty to use the built-in launcher code.'
-            : 'Relative to API root or absolute path. Receives scope values as arguments.'}
+            : 'Path relative to API root, e.g. scripts/apps/myapp/myapp.sh — receives scope values as arguments.'}
         </p>
       </div>
 
@@ -128,9 +128,12 @@ function AppDefinitionForm({
           type="text"
           value={killScript}
           onChange={(e) => setKillScript(e.target.value)}
-          placeholder="scripts/apps/myapp/kill.sh"
+          placeholder="scripts/apps/myapp/kill-myapp.sh"
           className="w-full px-3 py-1.5 bg-slate-700 border border-slate-600 rounded text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 font-mono"
         />
+        <p className="text-xs text-slate-500 mt-1">
+          Optional — used when killing apps from the Kill dialog.
+        </p>
       </div>
 
       <div className="flex gap-2 justify-end pt-2">

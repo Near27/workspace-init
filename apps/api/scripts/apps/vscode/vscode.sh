@@ -1,8 +1,9 @@
 #!/bin/bash
-# Opens VS Code Insiders with a workspace/folder.
+# Opens VS Code with a workspace/folder.
 # Usage: vscode.sh "/path/to/workspace"
+# Requires `code` on PATH (VS Code: "Shell Command: Install 'code' command in PATH").
 if [ -z "$1" ]; then
-  code-insiders
+  code
 else
-  code-insiders "$1"
+  code "$1"
 fi

@@ -87,6 +87,7 @@ export function updateNotes(slug: string, content: string): Promise<{ content: s
 
 export interface LaunchResult {
   app: string;
+  scopeId?: string;
   status: string;
   error?: string;
 }
@@ -98,10 +99,11 @@ export function fetchApps(): Promise<string[]> {
 export function launchProject(
   projectSlug: string,
   apps?: string[],
+  scopeIds?: string[],
 ): Promise<{ project: string; results: LaunchResult[] }> {
   return request('/launcher/open', {
     method: 'POST',
-    body: JSON.stringify({ projectSlug, apps }),
+    body: JSON.stringify({ projectSlug, apps, scopeIds }),
   });
 }
 

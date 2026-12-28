@@ -47,8 +47,15 @@ export function useAvailableApps() {
 
 export function useLaunchProject() {
   return useMutation({
-    mutationFn: ({ projectSlug, apps }: { projectSlug: string; apps?: string[] }) =>
-      api.launchProject(projectSlug, apps),
+    mutationFn: ({
+      projectSlug,
+      apps,
+      scopeIds,
+    }: {
+      projectSlug: string;
+      apps?: string[];
+      scopeIds?: string[];
+    }) => api.launchProject(projectSlug, apps, scopeIds),
   });
 }
 

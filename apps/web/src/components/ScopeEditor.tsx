@@ -1,18 +1,22 @@
 import { useState } from 'react';
 
 const VALUE_HINTS: Record<string, string> = {
-  onenote: 'OneNote notebook URL or name',
-  vscode: 'Path to .code-workspace or folder',
-  finder: 'Folder path to open',
-  terminal: 'Working directory path',
-  chrome: 'URL or Chrome profile/script arg',
-  safari: 'URL to open in Safari',
-  dataspell: 'Path to DataSpell project',
-  postman: 'Postman collection name',
-  applenotes: 'Apple Notes folder name',
-  slack: 'Slack workspace name',
-  amphetamine: 'Duration or empty',
-  vpn: 'VPN connection name',
+  onenote: 'onenote: URL (e.g., onenote:https://...)',
+  vscode: 'Full path to .code-workspace or folder (e.g., /Users/.../project.code-workspace)',
+  finder: 'Full folder path (e.g., /Users/.../Documents)',
+  terminal: 'Full path to iTerm Python script',
+  chrome: 'Profile script name (e.g., chrome-personal.sh) or URL',
+  safari: 'URL to open (e.g., https://example.com)',
+  dataspell: 'Full path to DataSpell project folder',
+  postman: 'Leave empty to just open Postman',
+  applenotes: 'notes:// URL (e.g., notes://showNote?identifier=XXX) or note ID',
+  slack: 'Leave empty to just open Slack',
+  amphetamine: 'Leave empty for default 6h session',
+  vpn: 'VPN connection name or leave empty',
+  teams: 'Leave empty to open Teams, or teams:// deep link URL',
+  outlook: 'Leave empty to open Outlook, or mailto: URL',
+  ghostty: 'Working directory path or leave empty',
+  android_studio: 'Full path to Android project or leave empty',
 };
 
 interface ScopeEditorProps {
@@ -38,10 +42,10 @@ export function ScopeEditor({ availableApps, initial, onSave, onClose }: ScopeEd
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const filteredValues = values.filter((v) => v.trim());
-    if (!appName || filteredValues.length === 0) return;
+    if (!appName) return;
     onSave({
       appName,
-      values: filteredValues,
+      values: filteredValues, // Can be empty - just opens the app without arguments
       notes: notes.trim() || undefined,
     });
   };
@@ -137,7 +141,7 @@ export function ScopeEditor({ availableApps, initial, onSave, onClose }: ScopeEd
             </button>
             <button
               type="submit"
-              disabled={!appName || values.every((v) => !v.trim())}
+              disabled={!appName}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition-colors"
             >
               {initial ? 'Save' : 'Add'}

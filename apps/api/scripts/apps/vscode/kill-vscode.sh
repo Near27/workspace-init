@@ -1,2 +1,2 @@
 #!/bin/bash
-pkill -f "Code - Insiders" || true
+pkill -f "Visual Studio Code" || true

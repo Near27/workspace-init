@@ -7,6 +7,7 @@ const APP_ICONS: Record<string, string> = {
   onenote: '📓', vscode: '💻', finder: '📂', terminal: '🖥️',
   chrome: '🌐', safari: '🧭', dataspell: '📊', postman: '📮',
   applenotes: '📝', slack: '💬', amphetamine: '☕', vpn: '🔒',
+  teams: '👥', outlook: '📧', ghostty: '👻', android_studio: '🤖',
 };
 
 interface LaunchDialogProps {
@@ -15,27 +16,28 @@ interface LaunchDialogProps {
 }
 
 export function LaunchDialog({ project, onClose }: LaunchDialogProps) {
-  const allApps = project.scopes.map((s) => s.appName);
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(allApps));
+  const allScopeIds = project.scopes.map((s) => s.id);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(allScopeIds));
   const launchMut = useLaunchProject();
   const [results, setResults] = useState<LaunchResult[] | null>(null);
 
-  const toggle = (appName: string) => {
+  const toggle = (scopeId: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(appName)) next.delete(appName);
-      else next.add(appName);
+      if (next.has(scopeId)) next.delete(scopeId);
+      else next.add(scopeId);
       return next;
     });
   };
 
-  const selectAll = () => setSelected(new Set(allApps));
+  const selectAll = () => setSelected(new Set(allScopeIds));
   const selectNone = () => setSelected(new Set());
 
   const handleLaunch = () => {
-    const apps = selected.size === allApps.length ? undefined : [...selected];
+    // Use scopeIds for precise scope-level selection
+    const scopeIds = selected.size === allScopeIds.length ? undefined : [...selected];
     launchMut.mutate(
-      { projectSlug: project.slug, apps },
+      { projectSlug: project.slug, scopeIds },
       { onSuccess: (data) => setResults(data.results) },
     );
   };
@@ -65,8 +67,8 @@ export function LaunchDialog({ project, onClose }: LaunchDialogProps) {
         <div className="flex-1 overflow-y-auto p-4">
           {results ? (
             <div className="space-y-2">
-              {results.map((r) => (
-                <div key={r.app} className="flex items-center gap-2 text-sm">
+              {results.map((r, i) => (
+                <div key={r.scopeId ?? `${r.app}-${i}`} className="flex items-center gap-2 text-sm">
                   <span>{r.status === 'opened' ? '✅' : r.status === 'skipped' ? '⏭️' : '❌'}</span>
                   <span className="capitalize">{r.app}</span>
                   {r.error && <span className="text-red-400 text-xs">— {r.error}</span>}
@@ -92,8 +94,8 @@ export function LaunchDialog({ project, onClose }: LaunchDialogProps) {
                     >
                       <input
                         type="checkbox"
-                        checked={selected.has(scope.appName)}
-                        onChange={() => toggle(scope.appName)}
+                        checked={selected.has(scope.id)}
+                        onChange={() => toggle(scope.id)}
                         className="rounded"
                       />
                       <span className="text-base">{APP_ICONS[scope.appName] ?? '🔧'}</span>

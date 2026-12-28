@@ -13,6 +13,10 @@ const APP_ICONS: Record<string, string> = {
   slack: '💬',
   amphetamine: '☕',
   vpn: '🔒',
+  teams: '👥',
+  outlook: '📧',
+  ghostty: '👻',
+  android_studio: '🤖',
 };
 
 interface ScopeListProps {

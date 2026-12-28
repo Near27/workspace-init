@@ -61,16 +61,24 @@ export class LauncherService {
     return [...builtIn, ...customNames];
   }
 
-  async openProject(projectSlug: string, appNames?: string[]) {
+  async openProject(projectSlug: string, appNames?: string[], scopeIds?: string[]) {
     const project = await this.store.readProject(projectSlug);
     if (!project) throw new BadRequestException(`Project "${projectSlug}" not found`);
 
     const scopes = [...project.scopes].sort((a, b) => a.order - b.order);
-    const results: { app: string; status: string; error?: string }[] = [];
+    const results: { app: string; scopeId: string; status: string; error?: string }[] = [];
 
     for (const scope of scopes) {
-      if (appNames && appNames.length > 0 && !appNames.includes(scope.appName)) {
-        continue;
+      // If scopeIds provided, filter by scope ID (takes precedence)
+      if (scopeIds && scopeIds.length > 0) {
+        if (!scopeIds.includes(scope.id)) {
+          continue;
+        }
+      } else if (appNames && appNames.length > 0) {
+        // Fallback to appNames filter for backward compatibility
+        if (!appNames.includes(scope.appName)) {
+          continue;
+        }
       }
 
       const launcher = this.launchers.get(scope.appName);
@@ -85,25 +93,26 @@ export class LauncherService {
             const values = scope.values;
             this.logger.log(`Opening custom ${scope.appName} with values: ${values.join(', ')}`);
             await runScript(scriptPath, values);
-            results.push({ app: scope.appName, status: 'opened' });
+            results.push({ app: scope.appName, scopeId: scope.id, status: 'opened' });
           } catch (err: any) {
             this.logger.error(`Failed to open custom ${scope.appName}: ${err.message}`);
-            results.push({ app: scope.appName, status: 'error', error: err.message });
+            results.push({ app: scope.appName, scopeId: scope.id, status: 'error', error: err.message });
           }
         } else {
-          results.push({ app: scope.appName, status: 'skipped', error: 'No launcher found' });
+          results.push({ app: scope.appName, scopeId: scope.id, status: 'skipped', error: 'No launcher found' });
         }
         continue;
       }
 
       try {
-        const values = scope.values;
+        // Empty values = just open the app (launchers treat '' as "no target")
+        const values = scope.values.length > 0 ? scope.values : [''];
         this.logger.log(`Opening ${scope.appName} with values: ${values.join(', ')}`);
         await launcher.open(values);
-        results.push({ app: scope.appName, status: 'opened' });
+        results.push({ app: scope.appName, scopeId: scope.id, status: 'opened' });
       } catch (err: any) {
         this.logger.error(`Failed to open ${scope.appName}: ${err.message}`);
-        results.push({ app: scope.appName, status: 'error', error: err.message });
+        results.push({ app: scope.appName, scopeId: scope.id, status: 'error', error: err.message });
       }
     }
 
@@ -161,7 +170,7 @@ export class LauncherService {
     if (launcher) {
       try {
         this.logger.log(`Testing built-in ${appName} with values: ${values.join(', ')}`);
-        await launcher.open(values);
+        await launcher.open(values.length > 0 ? values : ['']);
         return { success: true, output: `Launched ${appName} successfully`, error: '' };
       } catch (err: any) {
         return { success: false, output: '', error: err.message };

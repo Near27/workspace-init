@@ -1,7 +1,57 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 import { StoredProject, StoredAppDefinition } from './types';
+
+/**
+ * Bring a project file written by an older version (or edited by hand) up to the
+ * current shape. Launching by scope ID needs every scope to have a stable `id`.
+ * Returns true if anything was changed so the caller can persist it.
+ */
+function normalizeProject(project: StoredProject): boolean {
+  let changed = false;
+  if (!Array.isArray(project.scopes)) {
+    project.scopes = [];
+    changed = true;
+  }
+  project.scopes.forEach((scope: any, i: number) => {
+    if (!scope.id) {
+      scope.id = randomUUID();
+      changed = true;
+    }
+    if (typeof scope.values === 'string') {
+      // Prisma-era shape: values stored as a JSON string
+      try {
+        const parsed = JSON.parse(scope.values);
+        scope.values = Array.isArray(parsed) ? parsed.map(String) : [String(parsed)];
+      } catch {
+        scope.values = scope.values ? [scope.values] : [];
+      }
+      changed = true;
+    } else if (!Array.isArray(scope.values)) {
+      scope.values = [];
+      changed = true;
+    }
+    if (typeof scope.order !== 'number') {
+      scope.order = i;
+      changed = true;
+    }
+    if (scope.notes === undefined) {
+      scope.notes = null;
+      changed = true;
+    }
+  });
+  if (!Array.isArray(project.notes)) {
+    project.notes = [];
+    changed = true;
+  }
+  if (!Array.isArray(project.files)) {
+    project.files = [];
+    changed = true;
+  }
+  return changed;
+}
 
 @Injectable()
 export class JsonStoreService implements OnModuleInit {
@@ -41,7 +91,7 @@ export class JsonStoreService implements OnModuleInit {
     for (const entry of entries) {
       if (!entry.endsWith('.json')) continue;
       const data = await fs.readFile(path.join(this.projectsDir, entry), 'utf-8');
-      projects.push(JSON.parse(data));
+      projects.push(await this.normalizeAndPersist(JSON.parse(data), path.join(this.projectsDir, entry)));
     }
     return projects;
   }
@@ -49,10 +99,21 @@ export class JsonStoreService implements OnModuleInit {
   async readProject(slug: string): Promise<StoredProject | null> {
     try {
       const data = await fs.readFile(this.projectPath(slug), 'utf-8');
-      return JSON.parse(data);
+      return await this.normalizeAndPersist(JSON.parse(data), this.projectPath(slug));
     } catch {
       return null;
     }
+  }
+
+  /** Normalize legacy shapes and write the upgrade back to the same file it came from. */
+  private async normalizeAndPersist(project: StoredProject, filePath: string): Promise<StoredProject> {
+    if (normalizeProject(project)) {
+      this.logger.log(`Upgraded data file ${path.basename(filePath)}`);
+      const tmp = filePath + '.tmp';
+      await fs.writeFile(tmp, JSON.stringify(project, null, 2), 'utf-8');
+      await fs.rename(tmp, filePath);
+    }
+    return project;
   }
 
   async writeProject(project: StoredProject): Promise<void> {
